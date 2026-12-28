@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  :root{
+    --bg:#0B0B0E; --surface:#151519; --surface-2:#1D1D22; --border:#26262C;
+    --text:#F5F5F7; --muted:#8B8B93; --accent:#7C5CFF; --mint:#00D9A3; --danger:#E0294B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    width:320px; margin:0; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI', Inter, -apple-system, sans-serif; padding:16px;
+  }
+  h1{font-size:14px; font-weight:700; margin:0 0 14px; display:flex; align-items:center; gap:8px;}
+  .mark{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--accent),var(--mint));flex-shrink:0;}
+  .section{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px; margin-bottom:12px;}
+  .section-label{font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:700; margin-bottom:8px;}
+  .focus-status{font-size:12.5px; color:var(--muted); margin-bottom:10px;}
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:8px;
+    font-size:13px; font-weight:600; padding:9px 12px; width:100%;
+  }
+  #focusToggle{background:var(--accent); color:#fff;}
+  #focusToggle:hover{background:#6a4be0;}
+  .empty{font-size:12px; color:var(--muted); padding:6px 0;}
+  .limit-row{margin-bottom:10px;}
+  .limit-top{display:flex; align-items:center; gap:6px; font-size:12.5px; margin-bottom:5px;}
+  .limit-domain{font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .limit-time{color:var(--muted); font-size:11.5px;}
+  .remove-btn{
+    background:none; width:auto; padding:0 4px; color:var(--muted); font-size:13px;
+  }
+  .remove-btn:hover{color:var(--danger);}
+  .bar{height:5px; background:var(--surface-2); border-radius:3px; overflow:hidden;}
+  .bar-fill{height:100%; background:var(--mint); border-radius:3px;}
+  form{display:flex; gap:6px; margin-top:8px;}
+  input{
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    border-radius:7px; padding:7px 8px; font-size:12.5px; outline:none; font-family:inherit;
+  }
+  select{
+    background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    border-radius:7px; padding:7px 8px; font-size:12.5px; outline:none; font-family:inherit; min-width:0;
+  }
+  #domainInput{flex:2; min-width:0;}
+  #minutesInput{flex:1; min-width:0;}
+  form button{width:auto; padding:7px 10px; flex-shrink:0;}
+  #addCooldownForm{flex-direction:column; gap:8px;}
+  #cooldownDomainInput{width:100%;}
+  .cooldown-form-row{display:flex; gap:6px;}
+  .cooldown-field{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px;}
+  .cooldown-field label{font-size:10px; color:var(--muted); font-weight:600;}
+  .cooldown-field input{width:100%;}
+  #addCooldownForm > button[type="submit"]{width:100%;}
+  .cooldown-status{font-size:11.5px; font-weight:600; margin-top:2px;}
+  .link-btn{
+    background:none; color:var(--accent); font-size:11.5px; font-weight:600;
+    padding:4px 0; width:auto; margin-top:4px;
+  }
+  .error-text{
+    color:var(--danger); font-size:11.5px; margin-top:6px; line-height:1.4;
+  }
+  .exception-row{
+    display:flex; align-items:center; gap:6px; font-size:12.5px; padding:5px 0;
+  }
+  .exception-domain{font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .section-rule-row{
+    display:flex; align-items:center; gap:6px; font-size:12px; padding:6px 0; border-bottom:1px solid var(--border);
+  }
+  .section-rule-row:last-child{ border-bottom:none; }
+  .section-rule-main{ flex:1; min-width:0; }
+  .section-rule-title{ font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .section-rule-sub{ color:var(--muted); font-size:11px; }
+  .badge-block{ color:var(--danger); font-weight:700; font-size:10.5px; text-transform:uppercase; }
+  .badge-timer{ color:var(--accent); font-weight:700; font-size:10.5px; }
+
+  /* ==================== Animations (monochrome — every animated icon
+     below uses only `currentColor`, no extra hues, so motion reads as one
+     consistent themed language rather than decoration) ==================== */
+  @keyframes flPulseRing{
+    0%{ box-shadow:0 0 0 0 rgba(124,92,255,0.35); }
+    70%{ box-shadow:0 0 0 14px rgba(124,92,255,0); }
+    100%{ box-shadow:0 0 0 0 rgba(124,92,255,0); }
+  }
+  @keyframes flPulseRingActive{
+    0%{ box-shadow:0 0 0 0 rgba(224,41,75,0.4), 0 0 24px rgba(224,41,75,0.35); }
+    70%{ box-shadow:0 0 0 16px rgba(224,41,75,0), 0 0 24px rgba(224,41,75,0.35); }
+    100%{ box-shadow:0 0 0 0 rgba(224,41,75,0), 0 0 24px rgba(224,41,75,0.35); }
+  }
+  .focus-circle{ animation:flPulseRing 2.6s ease-out infinite; }
+  .focus-circle.active{ animation:flPulseRingActive 1.8s ease-out infinite; }
+
+  @keyframes flFadeUp{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .grid-btn{ animation:flFadeUp .32s ease both; }
+  .grid-btn:nth-child(1){ animation-delay:.02s; } .grid-btn:nth-child(2){ animation-delay:.06s; }
+  .grid-btn:nth-child(3){ animation-delay:.10s; } .grid-btn:nth-child(4){ animation-delay:.14s; }
+  .grid-btn:nth-child(5){ animation-delay:.18s; } .grid-btn:nth-child(6){ animation-delay:.22s; }
+  .grid-btn:nth-child(7){ animation-delay:.26s; } .grid-btn:nth-child(8){ animation-delay:.30s; }
+  .grid-btn:nth-child(9){ animation-delay:.34s; }
+
+  .ico-tomato .ico-hand-min{ transform-origin:12px 13.3px; animation:flTick 3s steps(12) infinite; }
+  .ico-tomato .ico-leaf{ transform-origin:12px 4.6px; animation:flLeafSway 3.4s ease-in-out infinite; }
+  @keyframes flLeafSway{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(4deg); } }
+  .ico-pie-sweep{ transform-origin:12px 12px; animation:flPieSweep 4s linear infinite; }
+  @keyframes flPieSweep{ from{ transform:rotate(0deg); } to{ transform:rotate(360deg); } }
+
+  #mainView.fl-leaving{ animation:flFadeOutLeft .18s ease both; }
+  #detailView.fl-entering{ animation:flFadeInRight .2s ease both; }
+  #detailView.fl-leaving{ animation:flFadeOutRight .18s ease both; }
+  #mainView.fl-entering{ animation:flFadeInLeft .2s ease both; }
+  @keyframes flFadeOutLeft{ to{ opacity:0; transform:translateX(-10px); } }
+  @keyframes flFadeInLeft{ from{ opacity:0; transform:translateX(-10px); } to{ opacity:1; transform:translateX(0); } }
+  @keyframes flFadeOutRight{ to{ opacity:0; transform:translateX(10px); } }
+  @keyframes flFadeInRight{ from{ opacity:0; transform:translateX(10px); } to{ opacity:1; transform:translateX(0); } }
+
+  /* Icon micro-motion — subtle, idle, monochrome (color never changes, only
+     stroke/shape breathes very slightly so it doesn't feel decorative). */
+  .ico-anim{ width:20px; height:20px; overflow:visible; }
+  .ico-hourglass .ico-glass{ transform-origin:center; animation:flTilt 3.4s ease-in-out infinite; }
+  .ico-hourglass .ico-grain{ animation:flFall 1.6s ease-in-out infinite; }
+  @keyframes flTilt{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(4deg); } }
+  @keyframes flFall{ 0%{ transform:translateY(-3.5px); opacity:.3; } 60%{ opacity:1; } 100%{ transform:translateY(3.5px); opacity:.3; } }
+  .ico-bars .bar{ transform-origin:bottom; animation:flGrow 2.2s ease-in-out infinite; }
+  .ico-bars .bar1{ animation-delay:0s; } .ico-bars .bar2{ animation-delay:.2s; } .ico-bars .bar3{ animation-delay:.4s; }
+  @keyframes flGrow{ 0%,100%{ transform:scaleY(1); } 50%{ transform:scaleY(.78); } }
+  .ico-shield .ico-check, .ico-shield .ico-slash{ stroke-dasharray:10; stroke-dashoffset:10; animation:flDraw 2.6s ease-in-out infinite; }
+  @keyframes flDraw{ 0%{ stroke-dashoffset:10; } 30%,70%{ stroke-dashoffset:0; } 100%{ stroke-dashoffset:0; } }
+  .ico-scissors .ico-blade1, .ico-scissors .ico-blade2{ transform-origin:6.5px 12px; animation:flSnip 2.4s ease-in-out infinite; }
+  .ico-scissors .ico-blade1{ animation-name:flSnip1; } .ico-scissors .ico-blade2{ animation-name:flSnip2; }
+  @keyframes flSnip1{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(-3deg); } }
+  @keyframes flSnip2{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(3deg); } }
+  .ico-clock .ico-hand-min{ transform-origin:12px 12.5px; animation:flTick 3s steps(12) infinite; }
+  @keyframes flTick{ to{ transform:rotate(360deg); } }
+  .grid-btn:hover .ico-anim{ color:var(--accent); }
+
+  /* ---- Big circular Focus Mode button (VPN-connect style) ---- */
+  .focus-circle-wrap{ display:flex; flex-direction:column; align-items:center; margin-bottom:16px; }
+  .focus-circle{
+    width:112px; height:112px; border-radius:50%; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 35% 30%, #2A2A32, #17171B 70%);
+    border:2px solid var(--border);
+    box-shadow:0 0 0 0 rgba(124,92,255,0);
+    transition:all .25s ease;
+    font-size:34px;
+  }
+  .focus-circle:hover{ border-color:var(--accent); }
+  .focus-circle.active{
+    background:radial-gradient(circle at 35% 30%, #ff5470, #c8102e 75%);
+    border-color:#ff5470;
+    box-shadow:0 0 0 8px rgba(224,41,75,0.12), 0 0 24px rgba(224,41,75,0.35);
+  }
+  .focus-circle-label{ font-size:13px; font-weight:700; margin-top:10px; }
+  .focus-circle-status{ font-size:11.5px; color:var(--muted); margin-top:2px; text-align:center; max-width:260px; }
+
+  /* ---- Icon grid for the other features ---- */
+  .grid-buttons{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:4px; }
+  .grid-btn{
+    position:relative; background:var(--surface); border:1px solid var(--border); border-radius:12px;
+    padding:12px 4px 9px; display:flex; flex-direction:column; align-items:center; gap:5px;
+    font-size:10.8px; font-weight:600; color:var(--text); line-height:1.2;
+    transition:border-color .2s ease, transform .15s ease;
+  }
+  .grid-btn:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .grid-btn:active{ transform:translateY(0) scale(.97); }
+  .grid-icon{ font-size:20px; }
+  .grid-dot{
+    position:absolute; top:7px; right:7px; width:7px; height:7px; border-radius:50%;
+    background:var(--mint); display:none;
+  }
+  .grid-dot.show{ display:block; animation:flDotPulse 1.8s ease-in-out infinite; }
+  @keyframes flDotPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+
+  /* ---- Site-icon picker (used by Sections panel instead of a plain <select>) ---- */
+  .site-picker{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .site-chip{
+    display:flex; align-items:center; gap:5px; background:var(--surface-2); border:1px solid var(--border);
+    border-radius:8px; padding:6px 9px; font-size:11.5px; font-weight:600; color:var(--muted);
+    transition:all .15s ease; width:auto;
+  }
+  .site-chip svg{ width:14px; height:14px; flex-shrink:0; }
+  .site-chip:hover{ border-color:var(--accent); color:var(--text); }
+  .site-chip.selected{ border-color:var(--accent); color:var(--text); background:rgba(124,92,255,0.14); }
+  .site-icon-inline{ width:14px; height:14px; flex-shrink:0; display:inline-flex; vertical-align:-2px; margin-right:5px; color:var(--muted); }
+
+  /* ---- Detail panel view ---- */
+  #detailView{ display:none; }
+  .back-btn{
+    background:none; color:var(--text); width:auto; padding:4px 0 12px; margin:0;
+    display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700;
+  }
+  .panel{ display:none; }
+
+  /* ---- Time tracker ---- */
+  .tt-total-card{
+    background:radial-gradient(circle at 30% 20%, rgba(124,92,255,0.16), transparent 65%), var(--surface-2);
+    border:1px solid var(--border); border-radius:10px; padding:14px 10px; text-align:center; margin-bottom:12px;
+  }
+  .tt-total-time{ font-size:26px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.15; }
+  .tt-total-label{ font-size:11px; color:var(--muted); margin-top:2px; }
+  .tt-row{ margin-bottom:9px; }
+  .tt-top{ display:flex; align-items:center; gap:6px; font-size:12px; margin-bottom:4px; }
+  .tt-domain{ font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:flex; align-items:center; }
+  .tt-time{ color:var(--muted); font-size:11.5px; }
+  .tt-tag{ font-size:9.5px; font-weight:700; text-transform:uppercase; color:var(--muted); background:var(--surface-2); border-radius:5px; padding:1px 5px; margin-left:5px; }
+  .tt-bar{ height:5px; background:var(--surface-2); border-radius:3px; overflow:hidden; }
+  .tt-bar-fill{ height:100%; background:var(--accent); border-radius:3px; transition:width .4s ease; }
+
+  /* ---- Break-lock panel: circular countdown ring ---- */
+  .lock-ring-wrap{ position:relative; width:96px; height:96px; margin:2px auto 10px; }
+  .lock-ring-svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+  .lock-ring-track{ fill:none; stroke:var(--border); stroke-width:7; }
+  .lock-ring-progress{
+    fill:none; stroke:var(--accent); stroke-width:7; stroke-linecap:round;
+    stroke-dasharray:326.7; stroke-dashoffset:326.7;
+    transition:stroke-dashoffset .9s linear;
+    filter:drop-shadow(0 0 5px rgba(124,92,255,.55));
+  }
+  .lock-ring-tick{
+    fill:var(--text); transform-origin:60px 60px; transition:transform .9s linear;
+    filter:drop-shadow(0 0 3px rgba(245,245,247,.7));
+  }
+  .lock-ring-tick.fl-ticking{ animation:flRingTick 1s ease-out; }
+  @keyframes flRingTick{ 0%{ opacity:1; } 60%{ opacity:.5; } 100%{ opacity:1; } }
+  .lock-ring-center{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .lock-ring-time{ font-size:19px; font-weight:700; line-height:1.1; }
+  .lock-ring-label{ font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-top:2px; }
+
+  .quick-lock-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:10px; }
+  .quick-lock-btn{
+    position:relative; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    font-size:15px; font-weight:700; padding:14px 4px; border-radius:11px; overflow:hidden;
+    transition:transform .15s ease, border-color .2s ease, background .2s ease;
+  }
+  .quick-lock-btn small{ display:block; font-size:9.5px; font-weight:600; color:var(--muted); margin-top:2px; }
+  .quick-lock-btn:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .quick-lock-btn:active{ transform:translateY(0) scale(.95); }
+  .quick-lock-btn.fl-pop::after{
+    content:""; position:absolute; inset:0; border-radius:11px;
+    box-shadow:0 0 0 0 rgba(124,92,255,.5); animation:flPop .5s ease-out;
+  }
+  @keyframes flPop{ from{ box-shadow:0 0 0 0 rgba(124,92,255,.55); } to{ box-shadow:0 0 0 14px rgba(124,92,255,0); } }
+
+  .custom-lock-row{ display:flex; gap:6px; margin-bottom:4px; }
+  .custom-lock-row input{ flex:1; }
+  .custom-lock-row button{
+    background:var(--accent); color:#fff; border:none; font-weight:700; width:auto; padding:0 18px;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .custom-lock-row button:hover{ background:#6a4be0; }
+  .custom-lock-row button:active{ transform:scale(.95); }
+
+  .lock-status-card{ background:var(--surface-2); border:1px solid var(--danger); border-radius:9px; padding:14px 10px 10px; margin-bottom:10px; display:none; text-align:center; }
+  .lock-status-card.show{ display:block; }
+  .lock-status-title{ font-weight:700; font-size:12.5px; color:var(--danger); margin-bottom:2px; }
+  .note-text{ font-size:11px; color:var(--muted); line-height:1.5; margin-top:8px; }
+
+  .shortcut-hint{
+    display:flex; align-items:center; gap:7px; background:var(--surface-2); border:1px solid var(--border);
+    border-radius:9px; padding:9px 10px; margin:12px 0 4px; font-size:11px; color:var(--muted); line-height:1.4;
+  }
+  .shortcut-hint .kbd-key{
+    flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; min-width:20px; height:20px; padding:0 5px;
+    background:var(--surface); border:1px solid var(--border); border-radius:5px; font-size:11px; font-weight:700;
+    font-family:monospace; color:var(--text);
+  }
+  .shortcut-hint .link-btn{ width:auto; padding:0; margin-left:auto; flex-shrink:0; font-size:11px; }
+
+  /* ---- Pomodoro panel ---- */
+  .pomo-status-card{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:12px;
+    padding:16px 10px 14px; margin-bottom:12px; text-align:center; display:none;
+    transition:border-color .5s ease;
+  }
+  .pomo-status-card.phase-work{ border-color:rgba(124,92,255,0.5); }
+  .pomo-status-card.phase-short{ border-color:rgba(0,217,163,0.5); }
+  .pomo-status-card.phase-long{ border-color:rgba(58,160,255,0.5); }
+  .pomo-status-card .lock-ring-progress{ transition:stroke-dashoffset .9s linear, stroke .6s ease; }
+  .pomo-status-card.phase-short .lock-ring-progress{ stroke:var(--mint); filter:drop-shadow(0 0 5px rgba(0,217,163,.5)); }
+  .pomo-status-card.phase-long .lock-ring-progress{ stroke:#3AA0FF; filter:drop-shadow(0 0 5px rgba(58,160,255,.5)); }
+  .pomo-phase-title{ font-weight:700; font-size:12.5px; margin:2px 0 10px; }
+  .pomo-dots{ display:flex; justify-content:center; gap:6px; margin-bottom:12px; }
+  .pomo-dot{ width:8px; height:8px; border-radius:50%; border:1.5px solid var(--border); transition:all .25s ease; }
+  .pomo-dot.filled{ background:var(--accent); border-color:var(--accent); }
+  .pomo-controls{ display:flex; gap:6px; margin-bottom:8px; }
+  .pomo-btn{
+    flex:1; background:var(--surface); border:1px solid var(--border); color:var(--text);
+    border-radius:8px; padding:8px 4px; font-size:11.5px; font-weight:700;
+    transition:border-color .2s ease, transform .15s ease;
+  }
+  .pomo-btn:hover{ border-color:var(--accent); transform:translateY(-1px); }
+  .pomo-btn:active{ transform:translateY(0) scale(.96); }
+  .pomo-btn.pomo-btn-danger:hover{ border-color:var(--danger); color:var(--danger); }
+
+  .pomo-field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .pomo-field-grid label{ font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .pomo-field-grid input{
+    display:block; width:100%; margin-top:4px; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:7px; padding:7px 8px; font-size:12.5px; font-family:inherit; outline:none;
+  }
+  .pomo-sound-toggle{ display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .pomo-sound-toggle input[type="checkbox"]{
+    width:14px; height:14px; padding:0; border:1.5px solid var(--border); background:var(--surface-2);
+    accent-color:var(--accent); flex-shrink:0; margin:0;
+  }
+  .pomo-start-btn{
+    background:var(--accent); color:#fff; font-weight:700; border-radius:9px; padding:10px;
+  }
+  .pomo-start-btn:hover{ background:#6a4be0; }
+  .pomo-stat-line{ font-size:11px; color:var(--muted); text-align:center; margin-top:10px; }
+
+  /* ---- Pie panel (mandatory-task gate) ---- */
+  .pie-status-card{
+    background:var(--surface-2); border:1px solid rgba(124,92,255,0.5); border-radius:12px;
+    padding:16px 10px 14px; margin-bottom:12px; text-align:center; display:none;
+  }
+  .pie-wrap{ width:120px; height:120px; margin:0 auto 10px; position:relative; }
+  .pie-wrap svg{ width:100%; height:100%; }
+  .pie-track{ fill:none; stroke:var(--border); stroke-width:1; }
+  .pie-slice{ fill:var(--accent); filter:drop-shadow(0 0 6px rgba(124,92,255,.4)); }
+  .pie-hub{ fill:var(--surface-2); }
+  .pie-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .pie-pct{ font-size:17px; font-weight:800; }
+  .pie-domain{ font-size:9px; color:var(--muted); margin-top:1px; max-width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pie-time-line{ font-size:12px; color:var(--muted); margin-bottom:12px; }
+
+  .pie-field-grid{ display:grid; grid-template-columns:1.6fr 1fr; gap:8px; margin-bottom:8px; }
+  .pie-field-grid label{ font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .pie-field-grid input{
+    display:block; width:100%; margin-top:4px; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:7px; padding:7px 8px; font-size:12.5px; font-family:inherit; outline:none;
+  }
+  .pie-start-btn{ background:var(--accent); color:#fff; font-weight:700; border-radius:9px; padding:10px; margin-top:8px; }
+  .pie-start-btn:hover{ background:#6a4be0; }
+
+</style>
+</head>
+<body>
+  <h1><img src="icons/icon-48.png" alt="" width="20" height="20" style="border-radius:6px;">Focus Lock</h1>
+
+  <div id="mainView">
+    <div class="focus-circle-wrap">
+      <button id="focusCircle" class="focus-circle"><span id="focusCircleIcon">🔓</span></button>
+      <div class="focus-circle-label" id="focusCircleLabel">Focus Mode</div>
+      <div class="focus-circle-status" id="focusCircleStatus">Loading…</div>
+    </div>
+
+    <div class="grid-buttons">
+      <button class="grid-btn" data-panel="panel-sitelimits">
+        <span class="grid-dot" id="dot-sitelimits"></span>
+        <span class="grid-icon" data-icon="sitelimits"></span><span>Site Limits</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-aggregate">
+        <span class="grid-dot" id="dot-aggregate"></span>
+        <span class="grid-icon" data-icon="aggregate"></span><span>Aggregate</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-exceptions">
+        <span class="grid-dot" id="dot-exceptions"></span>
+        <span class="grid-icon" data-icon="exceptions"></span><span>Exceptions</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-sections">
+        <span class="grid-dot" id="dot-sections"></span>
+        <span class="grid-icon" data-icon="sections"></span><span>Sections</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-adblock">
+        <span class="grid-dot" id="dot-adblock"></span>
+        <span class="grid-icon" data-icon="adblock"></span><span>Ad Block</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-timetracker">
+        <span class="grid-dot" id="dot-timetracker"></span>
+        <span class="grid-icon" data-icon="timetracker"></span><span>Time Tracker</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-break">
+        <span class="grid-dot" id="dot-break"></span>
+        <span class="grid-icon" data-icon="breaktimer"></span><span>Break Timer</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-pomodoro">
+        <span class="grid-dot" id="dot-pomodoro"></span>
+        <span class="grid-icon" data-icon="pomodoro"></span><span>Pomodoro</span>
+      </button>
+      <button class="grid-btn" data-panel="panel-piegate">
+        <span class="grid-dot" id="dot-piegate"></span>
+        <span class="grid-icon" data-icon="pie"></span><span>Pie</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="detailView">
+    <button class="back-btn" id="backBtn">← Back</button>
+
+    <div class="panel" id="panel-sitelimits">
+      <div class="section">
+        <div class="section-label">Daily site limits 🔒</div>
+        <div id="limitsList"></div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Quick add — tap to fill (no cap, it's fast 👆)</div>
+        <div class="site-picker" id="limitSiteChips"></div>
+        <form id="addLimitForm">
+          <input id="domainInput" type="text" placeholder="e.g. youtube.com" required>
+          <input id="minutesInput" type="number" min="1" placeholder="min/day" required>
+          <button type="submit">Add</button>
+        </form>
+        <div class="error-text" id="limitError" style="display:none;"></div>
+        <button class="link-btn" id="addCurrentBtn" type="button">Use current tab's domain</button>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Burst sessions ⏸️</div>
+        <div style="font-size:11.5px; color:var(--muted); line-height:1.5; margin-bottom:10px;">
+          Use a site for a set number of minutes, then it's locked out until the cooldown passes — Pomodoro-style, but enforced. Stacks with the daily limit above.
+        </div>
+        <div id="cooldownList"></div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Quick add — tap to fill 👆</div>
+        <div class="site-picker" id="cooldownSiteChips"></div>
+        <form id="addCooldownForm">
+          <input id="cooldownDomainInput" type="text" placeholder="e.g. instagram.com" required>
+          <div class="cooldown-form-row">
+            <div class="cooldown-field">
+              <label>Use for (min)</label>
+              <input id="cooldownSessionInput" type="number" min="1" placeholder="15" required>
+            </div>
+            <div class="cooldown-field">
+              <label>Then wait (min)</label>
+              <input id="cooldownMinutesInput" type="number" min="1" placeholder="60" required>
+            </div>
+          </div>
+          <button type="submit">Add burst session</button>
+        </form>
+        <div class="error-text" id="cooldownError" style="display:none;"></div>
+        <button class="link-btn" id="addCooldownCurrentBtn" type="button">Use current tab's domain</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-aggregate">
+      <div class="section">
+        <div class="section-label">Daily aggregate limit 🌐</div>
+        <div class="focus-status" id="aggStatus">Loading…</div>
+        <div class="bar" id="aggBarWrap" style="margin-bottom:10px;"><div class="bar-fill" id="aggBarFill" style="width:0%; background:var(--accent);"></div></div>
+        <form id="aggLimitForm">
+          <input id="aggMinutesInput" type="number" min="1" placeholder="total min/day" required style="flex:2;">
+          <button type="submit">Save</button>
+        </form>
+        <div class="error-text" id="aggError" style="display:none;"></div>
+        <button class="link-btn" id="aggRemoveBtn" type="button" style="display:none;">Remove aggregate limit</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-exceptions">
+      <div class="section">
+        <div class="section-label">Exception tabs 🚪</div>
+        <div class="focus-status" style="margin-bottom:8px;">These sites live rent-free outside your limit — never counted, never blocked. Your "I actually need this" list 🧾</div>
+        <div id="exceptionsList"></div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Quick add — one tap, no cap ✅</div>
+        <div class="site-picker" id="exceptionSiteChips"></div>
+        <form id="addExceptionForm">
+          <input id="exceptionDomainInput" type="text" placeholder="e.g. docs.google.com" required style="flex:2;">
+          <button type="submit">Add</button>
+        </form>
+        <button class="link-btn" id="addCurrentExceptionBtn" type="button">Use current tab's domain</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-sections">
+      <div class="section">
+        <div class="section-label">Block or time a specific section ✂️</div>
+        <div class="focus-status" style="margin-bottom:8px;">Nuke YouTube Shorts entirely, or ration Instagram Reels to 10 min/day — while the rest of the site stays unbothered. Surgical-level blocking fr 🎯</div>
+
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Quick add — pick your villain 😤</div>
+        <div class="site-picker" id="presetSiteChips"></div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Pick the section to yeet 🗑️</div>
+        <select id="presetSectionSelect" style="width:100%; margin-bottom:6px;"></select>
+        <div style="display:flex; gap:6px;">
+          <select id="presetModeSelect" style="flex:1;">
+            <option value="block">Block completely</option>
+            <option value="remove">Remove (hide the link/button)</option>
+            <option value="timer">Daily timer</option>
+          </select>
+          <input id="presetMinutesInput" type="number" min="1" placeholder="min/day" style="flex:1; display:none;">
+          <button id="presetAddBtn" type="button" style="width:auto; padding:7px 10px; flex-shrink:0;">Add</button>
+        </div>
+        <div class="error-text" id="presetError" style="display:none;"></div>
+
+        <button class="link-btn" id="toggleCustomBtn" type="button">+ Add custom site</button>
+        <div id="customSectionForm" style="display:none; margin-top:8px;">
+          <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">Custom section — go rogue 🧪</div>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <input id="customDomainInput" type="text" placeholder="domain e.g. reddit.com" style="flex:1;">
+            <input id="customPathInput" type="text" placeholder="path e.g. /r/all" style="flex:1;">
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <input id="customLabelInput" type="text" placeholder="label e.g. All feed" style="flex:1;">
+          </div>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <select id="customModeSelect" style="flex:1;">
+              <option value="block">Block completely</option>
+              <option value="remove">Remove (hide the link/button)</option>
+              <option value="timer">Daily timer</option>
+            </select>
+            <input id="customMinutesInput" type="number" min="1" placeholder="min/day" style="flex:1; display:none;">
+          </div>
+          <div id="customSelectorsWrap" style="display:none; margin-bottom:6px;">
+            <input id="customSelectorsInput" type="text" placeholder="CSS selector(s) to hide, comma-separated (optional)" style="width:100%;">
+          </div>
+          <button id="customAddBtn" type="button" style="width:auto; padding:7px 10px; flex-shrink:0;">Add</button>
+          <div class="error-text" id="customError" style="display:none;"></div>
+        </div>
+
+        <div style="font-size:11.5px; font-weight:700; color:var(--muted); margin:12px 0 4px;">Active section rules 📋</div>
+        <div id="sectionRulesList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-adblock">
+      <div class="section">
+        <div class="section-label">Ad blocking 🛡️</div>
+        <div class="focus-status" id="adBlockStatus">Loading…</div>
+        <button id="adBlockToggle">…</button>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-timetracker">
+      <div class="section">
+        <div class="section-label">Total Chrome usage today 📊</div>
+        <div class="tt-total-card" id="ttTotalCard">
+          <div class="tt-total-time" id="ttTotalTime">0m</div>
+          <div class="tt-total-label" id="ttTotalLabel">Total Chrome usage today</div>
+        </div>
+        <div class="focus-status" style="margin-bottom:8px;">Every tab receipted here bestie — even ones with no limit — so you can finally see where your day disappeared before deciding what to lock down. The data doesn't lie 👀</div>
+        <label class="pomo-sound-toggle"><input type="checkbox" id="nudgeToggle" checked> Full-screen freeze every 30 min of scrolling 🚨 (makes you think for 10 sec)</label>
+        <div id="timeTrackerList"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-break">
+      <div class="section">
+        <div class="section-label">Break timer 🧊</div>
+        <div class="focus-status" style="margin-bottom:10px;">Touch grass mode activated: every tab freezes under a lock screen but your page stays exactly as you left it — nothing closes, nothing unsaves. When the timer drops you're right back, no cap 🌿</div>
+
+        <div class="lock-status-card" id="lockStatusCard">
+          <div class="lock-ring-wrap">
+            <svg class="lock-ring-svg" viewBox="0 0 120 120">
+              <circle class="lock-ring-track" cx="60" cy="60" r="52"></circle>
+              <circle class="lock-ring-progress" id="breakRingProgress" cx="60" cy="60" r="52"></circle>
+              <circle class="lock-ring-tick" id="breakRingTick" cx="60" cy="8" r="5"></circle>
+            </svg>
+            <div class="lock-ring-center">
+              <div class="lock-ring-time" id="lockRingTime">--:--</div>
+              <div class="lock-ring-label">until unlocked</div>
+            </div>
+          </div>
+          <div class="lock-status-title">Break active — tabs on ice 🧊 go touch grass</div>
+        </div>
+
+        <div class="quick-lock-grid">
+          <button type="button" class="quick-lock-btn" data-min="5">5<small>min</small></button>
+          <button type="button" class="quick-lock-btn" data-min="10">10<small>min</small></button>
+          <button type="button" class="quick-lock-btn" data-min="15">15<small>min</small></button>
+        </div>
+        <form id="customLockForm" class="custom-lock-row">
+          <input id="customLockMinutes" type="number" min="1" placeholder="custom minutes" required>
+          <button type="submit">Start</button>
+        </form>
+        <button class="link-btn" id="cancelLockBtn" type="button" style="display:none;">Cancel active break</button>
+
+        <div class="shortcut-hint">
+          <span class="kbd-key" id="shortcutKeyLabel">…</span>
+          <span>Hit this key to insta-freeze your tabs — no popup, no excuses 🔑</span>
+          <button class="link-btn" id="editShortcutBtn" type="button">Change</button>
+        </div>
+
+        <div class="note-text">
+          Real talk: this freezes every tab you already had open and blocks any new ones from loading — so no "I'll just check one thing real quick" behavior. Closing Chrome or switching apps still works bc the extension can't touch your OS. Browser-locked, not PC-locked. Honest version 🫡
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-pomodoro">
+      <div class="section">
+        <div class="section-label">Pomodoro timer 🍅</div>
+        <div class="focus-status" style="margin-bottom:10px;">Main character energy: set your grind time + breaks, they chain automatically with a sound cue each transition. Standalone timer — it doesn't block other tabs, just keeps you honest with yourself 💅</div>
+
+        <div class="pomo-status-card" id="pomoStatusCard">
+          <div class="lock-ring-wrap">
+            <svg class="lock-ring-svg" viewBox="0 0 120 120">
+              <circle class="lock-ring-track" cx="60" cy="60" r="52"></circle>
+              <circle class="lock-ring-progress" id="pomoRingProgress" cx="60" cy="60" r="52"></circle>
+              <circle class="lock-ring-tick" id="pomoRingTick" cx="60" cy="8" r="5"></circle>
+            </svg>
+            <div class="lock-ring-center">
+              <div class="lock-ring-time" id="pomoRingTime">--:--</div>
+              <div class="lock-ring-label" id="pomoRingLabel">focus</div>
+            </div>
+          </div>
+          <div class="pomo-phase-title" id="pomoPhaseTitle">Focus session</div>
+          <div class="pomo-dots" id="pomoDots"></div>
+          <div class="pomo-controls">
+            <button type="button" class="pomo-btn" id="pomoPauseBtn">Pause</button>
+            <button type="button" class="pomo-btn" id="pomoSkipBtn">Skip</button>
+            <button type="button" class="pomo-btn pomo-btn-danger" id="pomoStopBtn">Stop</button>
+          </div>
+          <button class="link-btn" id="pomoFullscreenBtn" type="button">Open full-screen view ⤢</button>
+        </div>
+
+        <div id="pomoSetupCard">
+          <div class="pomo-field-grid">
+            <label>Focus (min)<input id="pomoWorkMin" type="number" min="1" value="25"></label>
+            <label>Short break (min)<input id="pomoShortMin" type="number" min="1" value="5"></label>
+            <label>Long break (min)<input id="pomoLongMin" type="number" min="1" value="15"></label>
+            <label>Sessions/cycle<input id="pomoCycles" type="number" min="1" value="4"></label>
+          </div>
+          <label class="pomo-sound-toggle"><input type="checkbox" id="pomoSoundToggle" checked> Play sounds on transitions</label>
+          <button type="button" class="pomo-start-btn" id="pomoStartBtn">Start focus session</button>
+          <button class="link-btn" id="pomoFullscreenBtnIdle" type="button">Open full-screen view ⤢</button>
+        </div>
+
+        <div class="pomo-stat-line" id="pomoStatLine">0 focus sessions completed today</div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-piegate">
+      <div class="section">
+        <div class="section-label">Pie — mandatory focus task 🥧</div>
+        <div class="focus-status" style="margin-bottom:10px;">Pick one site, set a required time, and lock in. Every other tab gets hard-blocked until you've genuinely put that time there — your pre-scroll tribute to your future self 🫡 Built for the first task of the day before the doomscroll begins.</div>
+
+        <div class="pie-status-card" id="pieStatusCard">
+          <div class="pie-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle class="pie-track" cx="60" cy="60" r="52"></circle>
+              <path class="pie-slice" id="pieSlice" d=""></path>
+              <circle class="pie-hub" cx="60" cy="60" r="34"></circle>
+            </svg>
+            <div class="pie-center">
+              <div class="pie-pct" id="piePct">0%</div>
+              <div class="pie-domain" id="pieDomainLabel">—</div>
+            </div>
+          </div>
+          <div class="pie-time-line" id="pieTimeLine">0 / 0 min done</div>
+          <button type="button" class="pomo-btn pomo-btn-danger" id="pieCancelBtn">Cancel — unlock now</button>
+        </div>
+
+        <div id="pieSetupCard">
+          <div class="pie-field-grid">
+            <label>Mandatory site<input id="pieDomainInput" type="text" placeholder="e.g. notion.so"></label>
+            <label>Required min<input id="pieMinutesInput" type="number" min="1" value="30"></label>
+          </div>
+          <button class="link-btn" id="pieUseCurrentBtn" type="button">Use current tab's domain</button>
+          <button type="button" class="pie-start-btn" id="pieStartBtn">Lock in — block everything else</button>
+        </div>
+
+        <div class="note-text" style="margin-top:12px;">
+          Disclaimer: this only locks the browser, not your whole PC — if you disable the extension you're free. It works because YOU set the terms yourself, not because it's unbreakable. Self-imposed discipline is still discipline bestie 💪
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="icons/site-icons.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

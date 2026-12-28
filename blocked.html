@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>blocked 🚫 — Focus Lock</title>
+<style>
+  :root{
+    --bg:#0B0B0E; --surface:#151519; --surface-2:#1D1D22; --border:#26262C; --text:#F5F5F7;
+    --muted:#8B8B93; --accent:#7C5CFF; --mint:#00D9A3;
+  }
+  body{
+    margin:0; height:100vh; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI', Inter, -apple-system, sans-serif;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card{
+    max-width:420px; text-align:center; padding:40px;
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+  }
+  .icon{
+    width:56px; height:56px; border-radius:16px; margin:0 auto 20px;
+    background:linear-gradient(135deg,var(--accent),var(--mint));
+    display:flex; align-items:center; justify-content:center; font-size:26px;
+  }
+  h1{font-size:19px; margin:0 0 10px;}
+  p{color:var(--muted); font-size:14px; line-height:1.5; margin:0 0 22px;}
+  button, a.btn{
+    background:var(--accent); color:#fff; border:none; border-radius:10px;
+    padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;
+    text-decoration:none; display:inline-block;
+  }
+  button:hover, a.btn:hover{background:#6a4be0;}
+  .btn-row{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .btn-secondary{ background:var(--surface-2); border:1px solid var(--border); color:var(--text); }
+  .btn-secondary:hover{ background:var(--surface-2); border-color:var(--accent); }
+
+  /* ---- Pie-gate live progress (only shown for reason=pie-gate) ---- */
+  #pieProgress{ display:none; margin-bottom:22px; }
+  .pie-wrap{ width:100px; height:100px; margin:0 auto 12px; position:relative; }
+  .pie-wrap svg{ width:100%; height:100%; }
+  .pie-track{ fill:none; stroke:var(--border); stroke-width:1; }
+  .pie-slice{ fill:var(--accent); filter:drop-shadow(0 0 6px rgba(124,92,255,.4)); }
+  .pie-hub{ fill:var(--surface); }
+  .pie-center{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; }
+  #pieTimeLine{ font-size:12.5px; color:var(--muted); }
+
+  /* ---- GenZ scroll animation (only shown for limit / aggregate / section-limit) ---- */
+  #scrollAnim{ display:none; position:relative; width:120px; height:110px; margin:0 auto 14px; align-items:center; justify-content:center; }
+  @keyframes flInfinityPulse{ 0%,100%{ opacity:.6; transform:scale(1); } 50%{ opacity:1; transform:scale(1.08); } }
+  @keyframes flInfinityWiggle{ 0%,100%{ transform:rotate(-3deg); } 50%{ transform:rotate(3deg); } }
+  @keyframes flStopPop{ 0%{ transform:scale(0) rotate(-15deg); opacity:0; } 70%{ transform:scale(1.18) rotate(6deg); opacity:1; } 100%{ transform:scale(1) rotate(0deg); opacity:1; } }
+  .infinity-glyph{
+    font-size:64px; font-weight:800; line-height:1;
+    background:linear-gradient(90deg,var(--accent),var(--mint));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation:flInfinityPulse 2.2s ease-in-out infinite, flInfinityWiggle 3.4s ease-in-out infinite;
+    filter:drop-shadow(0 0 14px rgba(124,92,255,.45));
+  }
+  .stop-badge{
+    position:absolute; top:2px; right:14px; font-size:30px;
+    animation:flStopPop .6s cubic-bezier(.2,.9,.3,1.4) .3s both;
+  }
+  .fact-card{
+    background:var(--surface-2); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; margin:0 0 16px; font-size:12.5px; color:var(--muted); line-height:1.55; text-align:left; display:none;
+  }
+  .fact-card b{ color:var(--text); display:block; margin-bottom:4px; font-size:13px; }
+
+  /* ---- Cooldown live countdown (only shown for reason=cooldown) ---- */
+  #cooldownTimer{
+    display:none; font-size:34px; font-weight:800; letter-spacing:.03em;
+    font-variant-numeric:tabular-nums; margin:0 0 6px;
+    background:linear-gradient(90deg,var(--accent),var(--mint));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  #cooldownSub{ display:none; font-size:11.5px; color:var(--muted); margin:0 0 22px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon" id="icon">⏳</div>
+    <div id="scrollAnim">
+      <div class="infinity-glyph">∞</div>
+      <div class="stop-badge">✋</div>
+    </div>
+    <h1 id="title">This tab is blocked</h1>
+    <div class="fact-card" id="factCard"></div>
+    <p id="message">Loading…</p>
+    <div id="cooldownTimer">--:--</div>
+    <div id="cooldownSub">until this site unlocks again</div>
+
+    <div id="pieProgress">
+      <div class="pie-wrap">
+        <svg viewBox="0 0 120 120">
+          <circle class="pie-track" cx="60" cy="60" r="52"></circle>
+          <path class="pie-slice" id="pieSlice" d=""></path>
+          <circle class="pie-hub" cx="60" cy="60" r="34"></circle>
+        </svg>
+        <div class="pie-center" id="piePct">0%</div>
+      </div>
+      <div id="pieTimeLine">0 / 0 min done</div>
+    </div>
+
+    <div class="btn-row" id="actionRow">
+      <button onclick="window.close()">Close this tab</button>
+    </div>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>

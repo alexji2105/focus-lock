@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Focus Lock — Tab Blocker & Timer",
+  "version": "1.10",
+  "description": "Block every tab except one, set daily time limits per site, run burst sessions that lock a site out after a set number of minutes, track total Chrome usage, run a custom Pomodoro timer, lock Chrome behind a mandatory task with Pie, freeze tabs during a break timer, and get a friendly nudge after 30 minutes of scrolling.",
+  "permissions": ["tabs", "storage", "declarativeNetRequest", "alarms", "notifications"],
+  "host_permissions": [
+    "https://api.openai.com/",
+    "https://api.anthropic.com/",
+    "https://generativelanguage.googleapis.com/",
+    "https://api.perplexity.ai/"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Focus Lock",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "commands": {
+    "toggle-break": {
+      "suggested_key": { "default": "Ctrl+Shift+K", "mac": "MacCtrl+Shift+K" },
+      "description": "Start/stop a break (freezes your tabs) — reuses your last break length"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["sounds/*.wav"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

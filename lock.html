@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Break — Focus Lock</title>
+<style>
+  :root{
+    --bg:#0B0B0E; --surface:#151519; --border:#26262C; --text:#F5F5F7;
+    --muted:#8B8B93; --accent:#7C5CFF; --mint:#00D9A3; --danger:#E0294B;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; height:100vh; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI', Inter, -apple-system, sans-serif;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .card{
+    max-width:460px; text-align:center; padding:44px;
+    background:var(--surface); border:1px solid var(--border); border-radius:18px;
+  }
+  .ring-wrap{ width:132px; height:132px; margin:0 auto 22px; position:relative; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+  .ring-bg{ fill:none; stroke:var(--border); stroke-width:6; }
+  .ring-fg{ fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; transition:stroke-dashoffset .9s linear; filter:drop-shadow(0 0 6px rgba(124,92,255,.55)); }
+  .ring-tick{ fill:var(--text); transform-origin:60px 60px; transition:transform .9s linear; filter:drop-shadow(0 0 3px rgba(245,245,247,.7)); }
+  .ring-tick.ticking{ animation:flRingTick 1s ease-out; }
+  @keyframes flRingTick{ 0%{ opacity:1; } 60%{ opacity:.5; } 100%{ opacity:1; } }
+  .ring-center{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; font-variant-numeric:tabular-nums;
+  }
+  #countdown{ font-size:26px; font-weight:700; }
+  #countdownLabel{ font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-top:2px; }
+  h1{ font-size:19px; margin:0 0 10px; }
+  p{ color:var(--muted); font-size:13.5px; line-height:1.6; margin:0 0 8px; }
+  .note{ font-size:11px; color:var(--muted); opacity:.8; margin-top:18px; line-height:1.5; }
+  button{
+    background:var(--surface); color:var(--muted); border:1px solid var(--border); border-radius:10px;
+    padding:9px 18px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:inherit; margin-top:18px;
+  }
+  button:hover{ border-color:var(--danger); color:var(--danger); }
+  @keyframes flPulseDot{ 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); display:inline-block; margin-right:6px; animation:flPulseDot 1.6s ease-in-out infinite; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+        <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"></circle>
+        <circle class="ring-tick" id="ringTick" cx="60" cy="8" r="5"></circle>
+      </svg>
+      <div class="ring-center">
+        <div id="countdown">--:--</div>
+        <div id="countdownLabel">remaining</div>
+      </div>
+    </div>
+    <h1><span class="dot"></span>Tab frozen — go touch grass 🌿</h1>
+    <p id="message">bestie, this tab tried to open mid-break so it's being held here 🧊 your other tabs are just frozen in place — same vibes, no data lost.</p>
+    <button id="cancelBtn">nah cancel the break 😮‍💨</button>
+    <div class="note">
+      Real talk: this only locks Chrome, not your whole PC — switching apps or closing the browser still works. Browser-level discipline only, no OS access 🫡
+    </div>
+  </div>
+  <script src="lock.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Pomodoro — Focus Lock</title>
+<style>
+  :root{
+    --bg:#0B0B0E; --surface:#151519; --surface-2:#1D1D22; --border:#26262C;
+    --text:#F5F5F7; --muted:#8B8B93; --accent:#7C5CFF; --mint:#00D9A3; --danger:#E0294B; --long:#3AA0FF;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI', Inter, -apple-system, sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    transition:background 1.4s ease;
+  }
+  body.phase-work{ background:radial-gradient(circle at 50% 28%, #17131f, #0B0B0E 68%); }
+  body.phase-short{ background:radial-gradient(circle at 50% 28%, #0e1a17, #0B0B0E 68%); }
+  body.phase-long{ background:radial-gradient(circle at 50% 28%, #0d1620, #0B0B0E 68%); }
+
+  .wrap{ width:100%; max-width:520px; text-align:center; padding:32px; }
+  .brand{ display:flex; align-items:center; justify-content:center; gap:8px; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:28px; letter-spacing:.03em; }
+  .brand img{ width:18px; height:18px; border-radius:5px; }
+
+  /* ---- Live countdown ring ---- */
+  #liveView{ display:none; }
+  .ring-wrap{ width:280px; height:280px; margin:0 auto 24px; position:relative; }
+  .ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
+  .ring-bg{ fill:none; stroke:var(--border); stroke-width:10; }
+  .ring-fg{
+    fill:none; stroke:var(--accent); stroke-width:10; stroke-linecap:round;
+    transition:stroke-dashoffset .9s linear, stroke 1s ease;
+    filter:drop-shadow(0 0 10px rgba(124,92,255,.5));
+  }
+  .ring-fg.phase-short{ stroke:var(--mint); filter:drop-shadow(0 0 10px rgba(0,217,163,.5)); }
+  .ring-fg.phase-long{ stroke:var(--long); filter:drop-shadow(0 0 10px rgba(58,160,255,.5)); }
+  .ring-tick{ fill:var(--text); transform-origin:140px 140px; transition:transform .9s linear; filter:drop-shadow(0 0 4px rgba(245,245,247,.7)); }
+  .ring-tick.ticking{ animation:flRingTick 1s ease-out; }
+  @keyframes flRingTick{ 0%{ opacity:1; } 60%{ opacity:.5; } 100%{ opacity:1; } }
+  .ring-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; font-variant-numeric:tabular-nums; }
+  #countdown{ font-size:54px; font-weight:800; line-height:1; }
+  #phaseLabel{ font-size:12.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin-top:8px; }
+
+  .dots{ display:flex; justify-content:center; gap:8px; margin-bottom:22px; }
+  .dot{ width:10px; height:10px; border-radius:50%; border:1.6px solid var(--border); background:transparent; transition:all .25s ease; }
+  .dot.filled{ background:var(--accent); border-color:var(--accent); }
+
+  .controls{ display:flex; justify-content:center; gap:10px; margin-bottom:18px; flex-wrap:wrap; }
+  button{ font-family:inherit; cursor:pointer; }
+  .ctrl-btn{
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    border-radius:11px; padding:12px 22px; font-size:13.5px; font-weight:700;
+    transition:border-color .2s ease, transform .15s ease;
+  }
+  .ctrl-btn:hover{ border-color:var(--accent); transform:translateY(-2px); }
+  .ctrl-btn:active{ transform:translateY(0) scale(.96); }
+  .ctrl-btn.danger:hover{ border-color:var(--danger); color:var(--danger); }
+
+  .util-row{ display:flex; justify-content:center; gap:18px; margin-top:4px; }
+  .util-btn{ background:none; border:none; color:var(--muted); font-size:11.5px; font-weight:600; padding:4px 6px; }
+  .util-btn:hover{ color:var(--text); }
+
+  .stat-line{ margin-top:18px; font-size:11.5px; color:var(--muted); }
+  .hint{ margin-top:6px; font-size:10.5px; color:var(--muted); opacity:.7; }
+
+  /* ---- Setup card (shown before a session starts) ---- */
+  .setup-card{
+    background:var(--surface); border:1px solid var(--border); border-radius:16px;
+    padding:28px; max-width:360px; margin:0 auto;
+  }
+  .setup-card h1{ font-size:18px; margin:0 0 6px; }
+  .setup-card p{ color:var(--muted); font-size:12.5px; line-height:1.6; margin:0 0 20px; }
+  .field-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; text-align:left; }
+  .field-grid label{ font-size:10.5px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .field-grid input{
+    display:block; width:100%; margin-top:6px; background:var(--surface-2); border:1px solid var(--border);
+    color:var(--text); border-radius:8px; padding:9px 10px; font-size:14px; font-family:inherit; outline:none;
+  }
+  .field-grid input:focus{ border-color:var(--accent); }
+  .sound-row{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); margin-bottom:18px; justify-content:flex-start; }
+  .start-btn{
+    width:100%; background:var(--accent); color:#fff; border:none; border-radius:10px;
+    padding:13px; font-size:14px; font-weight:700;
+  }
+  .start-btn:hover{ background:#6a4be0; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand"><img src="icons/icon-48.png" alt="">Focus Lock — Pomodoro</div>
+
+    <div id="setupView">
+      <div class="setup-card">
+        <h1>lock in 🔒 start a focus session</h1>
+        <p>Set your grind time + breaks and they chain automatically with a sound cue at each transition. Leave this open full-screen and become the main character of your own productivity arc 💅</p>
+        <div class="field-grid">
+          <label>Focus (min)<input id="setWorkMin" type="number" min="1" value="25"></label>
+          <label>Short break (min)<input id="setShortMin" type="number" min="1" value="5"></label>
+          <label>Long break (min)<input id="setLongMin" type="number" min="1" value="15"></label>
+          <label>Sessions/cycle<input id="setCycles" type="number" min="1" value="4"></label>
+        </div>
+        <label class="sound-row"><input type="checkbox" id="setSound" checked> Play sounds on transitions</label>
+        <button class="start-btn" id="startBtn" type="button">let's go, lock in 🚀</button>
+      </div>
+      <div class="stat-line" id="statLineIdle">0 focus sessions locked in today 🍅</div>
+    </div>
+
+    <div id="liveView">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 280 280">
+          <circle class="ring-bg" cx="140" cy="140" r="122"></circle>
+          <circle class="ring-fg" id="ringFg" cx="140" cy="140" r="122" stroke-dasharray="766.5" stroke-dashoffset="0"></circle>
+          <circle class="ring-tick" id="ringTick" cx="140" cy="18" r="7"></circle>
+        </svg>
+        <div class="ring-center">
+          <div id="countdown">--:--</div>
+          <div id="phaseLabel">Focus</div>
+        </div>
+      </div>
+      <div class="dots" id="dots"></div>
+      <div class="controls">
+        <button class="ctrl-btn" id="pauseBtn" type="button">Pause</button>
+        <button class="ctrl-btn" id="skipBtn" type="button">Skip</button>
+        <button class="ctrl-btn danger" id="stopBtn" type="button">Stop session</button>
+      </div>
+      <div class="util-row">
+        <button class="util-btn" id="soundToggleBtn" type="button">🔊 Sound on</button>
+        <button class="util-btn" id="fullscreenBtn" type="button">⛶ Full screen</button>
+      </div>
+      <div class="stat-line" id="statLine">0 focus sessions locked in today 🍅</div>
+      <div class="hint">space bar pauses or resumes — no excuses</div>
+    </div>
+  </div>
+  <script src="pomodoro.js"></script>
+</body>
+</html>
